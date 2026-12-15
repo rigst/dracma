@@ -4,7 +4,7 @@ from unfold.admin import ModelAdmin
 
 from bot.onboarding import qr_svg
 
-from .models import CadastroPendente, Convite
+from .models import CadastroPendente, Convite, LinkPortal
 
 
 @admin.register(Convite)
@@ -53,3 +53,17 @@ class ConviteAdmin(ModelAdmin):
 @admin.register(CadastroPendente)
 class CadastroPendenteAdmin(ModelAdmin):
     list_display = ("conta", "convite", "criado_em", "expira_em")
+
+
+@admin.register(LinkPortal)
+class LinkPortalAdmin(ModelAdmin):
+    """Só leitura: é trilha de acesso, e o token nem está aqui."""
+
+    list_display = ("usuario", "criado_em", "expira_em", "usado_em")
+    readonly_fields = ("usuario", "conta", "token_hash", "criado_em", "expira_em", "usado_em")
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False

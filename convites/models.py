@@ -1,4 +1,4 @@
-"""Convite de cadastro pelo Telegram.
+"""Convite de cadastro pelo Telegram e o link mágico de entrada no portal.
 
 O cadastro pelo Telegram é uma porta FECHADA: toda conta nova gasta crédito da
 API da Anthropic, então só entra quem recebeu um link de convite de alguém. O
@@ -8,6 +8,7 @@ conta, espaço) sem a pessoa precisar passar pelo site.
 
 from __future__ import annotations
 
+import hashlib
 import secrets
 
 from django.conf import settings
@@ -31,6 +32,11 @@ DOMINIO_SEM_EMAIL = "telegram.invalid"
 def gerar_token_convite() -> str:
     """32 caracteres de [A-Za-z0-9_-]: com o prefixo, cabe folgado nos 64."""
     return secrets.token_urlsafe(24)
+
+
+def resumo_token(token: str) -> str:
+    """O que o banco guarda do link mágico: o hash, nunca o token."""
+    return hashlib.sha256(token.encode()).hexdigest()
 
 
 class Convite(models.Model):
@@ -108,3 +114,32 @@ class CadastroPendente(models.Model):
 
     def __str__(self) -> str:
         return f"{self.conta} · {self.convite}"
+
+
+class LinkPortal(models.Model):
+    """Link mágico de uso único que leva do Telegram ao portal já logado.
+
+    Só o hash do token vai ao banco: quem lê um backup não ganha acesso a
+    conta nenhuma nos 15 minutos de validade.
+    """
+
+    usuario = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="links_portal"
+    )
+    # A conversa que pediu. Se ela for desconectada antes do uso, o link morre
+    # junto: quem desconectou o Telegram não espera que um link velho de lá
+    # ainda abra a conta.
+    conta = models.ForeignKey(
+        "bot.ContaTelegram", on_delete=models.CASCADE, related_name="links_portal"
+    )
+    token_hash = models.CharField("hash do token", max_length=64, unique=True)
+    criado_em = models.DateTimeField("criado em", auto_now_add=True)
+    expira_em = models.DateTimeField("expira em")
+    usado_em = models.DateTimeField("usado em", null=True, blank=True)
+
+    class Meta:
+        verbose_name = "link de acesso ao portal"
+        verbose_name_plural = "links de acesso ao portal"
+
+    def __str__(self) -> str:
+        return f"{self.usuario} · {self.criado_em:%d/%m/%Y %H:%M}"

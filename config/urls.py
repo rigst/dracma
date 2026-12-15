@@ -45,5 +45,8 @@ urlpatterns = [
     path("legal/", include("legal.urls")),
     path("accounts/", include("accounts.urls")),
     path("bot/", include("bot.urls")),
+    # Entrada pelo link mágico do Telegram e definição de senha de quem
+    # nasceu lá (app `convites`).
+    path("acesso/", include("convites.urls")),
     path("", include("carteira.urls")),
 ]

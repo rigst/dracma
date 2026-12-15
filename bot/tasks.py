@@ -16,6 +16,7 @@ from django.db import transaction
 from ai.agente import Contexto, SemQuota, responder
 from carteira.models import Origem
 from convites import fluxo as cadastro_por_convite
+from convites import portal
 
 from . import envio, onboarding
 from .canais import obter_canal
@@ -105,6 +106,10 @@ def processar_mensagem(self, mensagem_id: int, file_id: str = "", mime_hint: str
     if conta is not None and comando_start(mensagem.texto) is not None:
         envio.responder(conta, JA_CONECTADO, canal=canal)
         Mensagem.objects.filter(pk=mensagem_id).update(status=Mensagem.Status.RESPONDIDA)
+        return
+
+    # O `/portal` também não: é pedido de link de entrada, não conversa.
+    if conta is not None and portal.tratar(mensagem, conta, canal):
         return
 
     try:
