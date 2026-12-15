@@ -1,0 +1,16 @@
+{% load static %}{% comment %}
+PWA no <head>, igual em base.html e base_portico.html. O theme-color é o verniz
+negro do friso (e o do manifest): a barra de status do app instalado emenda
+com o cabeçalho. O apple-touch-icon é opaco porque o iOS pinta de preto o canto
+transparente; as metas apple-* são o que o iOS anterior ao 16.4 lê no lugar do
+manifest.
+{% endcomment %}
+<link rel="manifest" href="{% url 'pwa:manifest' %}">
+<meta name="theme-color" content="#17120e">
+<link rel="apple-touch-icon" sizes="180x180" href="{% static 'img/apple-touch-icon-180.png' %}">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Dracma">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<link rel="stylesheet" href="{% static 'css/pwa.css' %}">
+<script src="{% static 'js/pwa.js' %}" defer></script>
