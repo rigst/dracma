@@ -132,6 +132,41 @@ def registrar_aceite(request, *, usuario=None, origem, documentos=None, e_visita
     return registros
 
 
+@transaction.atomic
+def registrar_aceite_fora_do_navegador(*, usuario, origem, evidencia, documentos=None):
+    """Mesmo registro do `registrar_aceite`, para um aceite que não veio de um request.
+
+    É o caso do cadastro pelo Telegram: a pessoa respondeu "aceito" numa
+    conversa, não há sessão, IP nem navegador. A prova passa a ser o que o
+    canal oferece (a conversa, a mensagem e o texto exato), e quem chama monta
+    isso em `evidencia`. As versões vigentes entram aqui, como no outro.
+    """
+    vigentes = documentos_vigentes()
+    alvos = documentos if documentos is not None else list(vigentes.values())
+    if not alvos:
+        return []
+
+    evidencia = {
+        **evidencia,
+        "versoes_vigentes": {
+            tipo: {"versao": doc.versao, "sha256": doc.sha256} for tipo, doc in vigentes.items()
+        },
+    }
+    registros = [
+        AceiteLegal(
+            documento=documento,
+            usuario=usuario,
+            usuario_label=_rotulo(usuario),
+            origem=origem,
+            documento_sha256=documento.sha256,
+            evidencia=evidencia,
+        )
+        for documento in alvos
+    ]
+    AceiteLegal.objects.bulk_create(registros)
+    return registros
+
+
 def documento_publicado(tipo):
     """Versão vigente de um tipo, ou None."""
     return DocumentoLegal.objects.vigente(tipo)
