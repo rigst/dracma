@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Sem conexão · Dracma{% endblock %}
+
+{% comment %}
+Friso sem menu nem botão de sair: a cópia que o service worker guarda é
+anônima, e um "Entrar" aqui confundiria quem está logado e só perdeu o sinal.
+{% endcomment %}
+{% block friso %}
+<header class="friso">
+  <div class="friso-barra">
+    <span class="marca">{% include "partials/moeda.html" %} Dracma</span>
+  </div>
+  {% include "partials/meandro.html" %}
+</header>
+{% endblock %}
+
+{% block content %}
+<section class="offline">
+  <h1>Sem conexão</h1>
+  <p>
+    Seus lançamentos ficam no servidor e não são guardados neste aparelho.
+    Assim que a internet voltar, o painel abre de novo.
+  </p>
+  <button type="button" class="botao" data-pwa-recarregar>Tentar de novo</button>
+</section>
+{% endblock %}

@@ -1,0 +1,58 @@
+/* PWA: convite para instalar e página offline.
+   Arquivo próprio para não engordar o app.css; usa só os tokens de lá. */
+
+/* ---- convite para instalar --------------------------------------------- */
+/* Uma placa de mármore presa ao rodapé da tela, no canto esquerdo. No
+   celular ocupa a largura, com respiro dos lados. */
+.pwa-banner {
+  position: fixed; left: 1.25rem; bottom: 1.25rem; z-index: 50;
+  width: min(25rem, calc(100vw - 2.5rem));
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: .85rem; align-items: start;
+  padding: 1rem;
+  background: var(--painel);
+  border: 1px solid var(--borda-forte);
+  border-radius: var(--raio);
+  box-shadow: var(--sombra);
+  animation: pwa-banner-entra .28s cubic-bezier(.2, .7, .3, 1) both;
+}
+/* display próprio não pode vencer o hidden */
+.pwa-banner[hidden], .pwa-banner-texto[hidden] { display: none; }
+
+.pwa-banner-icone { width: 44px; height: 44px; border-radius: 10px; }
+.pwa-banner-texto strong {
+  display: block;
+  font-family: var(--display); font-size: 1.2rem; font-weight: 600; line-height: 1.2;
+  color: var(--texto);
+}
+.pwa-banner-texto p { margin: .25rem 0 0; font-size: .87rem; line-height: 1.5; color: var(--texto-suave); }
+.pwa-banner-texto b { color: var(--texto); font-weight: 600; }
+.pwa-banner-texto .botao { margin-top: .75rem; }
+
+.pwa-glifo { display: inline-flex; vertical-align: -.2em; color: var(--acento); }
+.pwa-glifo svg { width: 1.15em; height: 1.15em; }
+
+.pwa-banner-fechar {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 1.9rem; height: 1.9rem; flex: none; padding: 0;
+  background: none; border: 0; border-radius: var(--raio-p);
+  color: var(--texto-fraco); cursor: pointer;
+  transition: background-color .15s ease, color .15s ease;
+}
+.pwa-banner-fechar svg { width: .95rem; height: .95rem; }
+.pwa-banner-fechar:hover { background: var(--painel-2); color: var(--texto); }
+
+@keyframes pwa-banner-entra {
+  from { opacity: 0; transform: translateY(.75rem); }
+  to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pwa-banner { animation: none; }
+}
+@media (max-width: 40rem) {
+  .pwa-banner { left: .75rem; right: .75rem; bottom: .75rem; width: auto; }
+}
+
+/* ---- página offline ---------------------------------------------------- */
+.offline { max-width: 32rem; margin: 3rem auto; text-align: center; }
+.offline p { color: var(--texto-suave); margin: .75rem 0 1.5rem; }
