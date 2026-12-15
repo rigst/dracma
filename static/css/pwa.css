@@ -29,8 +29,7 @@
 .pwa-banner-texto b { color: var(--texto); font-weight: 600; }
 .pwa-banner-texto .botao { margin-top: .75rem; }
 
-.pwa-glifo { display: inline-flex; vertical-align: -.2em; color: var(--acento); }
-.pwa-glifo svg { width: 1.15em; height: 1.15em; }
+.pwa-glifo { width: 1.15em; height: 1.15em; vertical-align: -.2em; color: var(--acento); }
 
 .pwa-banner-fechar {
   display: inline-flex; align-items: center; justify-content: center;

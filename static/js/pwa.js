@@ -21,11 +21,13 @@
    DIAS_SILENCIO dias. */
 
 // Registro do service worker. Em /sw.js e não em /static/: ver pwa/views.py.
-if ("serviceWorker" in navigator) {
+// Dentro de função porque o script é clássico, sem top-level await.
+(() => {
+  if (!("serviceWorker" in navigator)) return;
   navigator.serviceWorker.register("/sw.js").catch(() => {
     /* sem SW o portal funciona igual, só não instala nem mostra o offline */
   });
-}
+})();
 
 // Página offline: tentar de novo, na mão ou quando a conexão voltar.
 (() => {
