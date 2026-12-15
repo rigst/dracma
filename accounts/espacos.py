@@ -21,6 +21,23 @@ logger = logging.getLogger(__name__)
 VALIDADE_CONVITE = timedelta(days=7)
 
 
+def preparar_espaco(usuario):
+    """Toda conta precisa de um espaço com categorias para a primeira mensagem
+    não cair em 'sem categoria'.
+
+    Mora aqui, e não na view do cadastro, porque são dois os caminhos que criam
+    conta de gente: a confirmação do e-mail e o convite aceito no Telegram.
+    """
+    from carteira.seeds import semear_categorias
+
+    from .models import Espaco
+
+    if usuario.espaco_id is None:
+        usuario.espaco = Espaco.objects.create()
+        usuario.save(update_fields=["espaco"])
+    semear_categorias(usuario.espaco)
+
+
 class ErroDeEspaco(Exception):
     """A mensagem vai para a tela como está."""
 
