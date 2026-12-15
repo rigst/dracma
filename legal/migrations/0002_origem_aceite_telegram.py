@@ -7,6 +7,9 @@ class Migration(migrations.Migration):
     ]
 
     operations = [
+        # qualidade: ignorar migracao-destrutiva - só acrescenta uma opção em
+        # `choices`, que o Django não leva ao banco (sqlmigrate sai vazio); a
+        # coluna já era obrigatória e sem default desde a 0001.
         migrations.AlterField(
             model_name="aceitelegal",
             name="origem",
