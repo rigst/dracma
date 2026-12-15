@@ -78,6 +78,20 @@ def _remetente(mensagem, conta, canal):
     return usuario, espaco
 
 
+def _comando(mensagem, conta, canal) -> bool:
+    """Comandos que não vão para o agente. True se já foram respondidos.
+
+    O `/start` de quem já está conectado: o agente o leria como uma fala
+    qualquer e tentaria achar um gasto em "/start". O `/portal`, que é pedido
+    de link de entrada, não conversa.
+    """
+    if comando_start(mensagem.texto) is not None:
+        envio.responder(conta, JA_CONECTADO, canal=canal)
+        Mensagem.objects.filter(pk=mensagem.pk).update(status=Mensagem.Status.RESPONDIDA)
+        return True
+    return portal.tratar(mensagem, conta, canal)
+
+
 @shared_task(bind=True, max_retries=3)
 def processar_mensagem(self, mensagem_id: int, file_id: str = "", mime_hint: str = "") -> None:
     try:
@@ -101,15 +115,7 @@ def processar_mensagem(self, mensagem_id: int, file_id: str = "", mime_hint: str
     if usuario is None or espaco is None:
         return
 
-    # `/start` de quem já está conectado não vai para o agente: ele o leria
-    # como uma fala qualquer e tentaria achar um gasto em "/start".
-    if conta is not None and comando_start(mensagem.texto) is not None:
-        envio.responder(conta, JA_CONECTADO, canal=canal)
-        Mensagem.objects.filter(pk=mensagem_id).update(status=Mensagem.Status.RESPONDIDA)
-        return
-
-    # O `/portal` também não: é pedido de link de entrada, não conversa.
-    if conta is not None and portal.tratar(mensagem, conta, canal):
+    if conta is not None and _comando(mensagem, conta, canal):
         return
 
     try:
