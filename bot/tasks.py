@@ -15,6 +15,7 @@ from django.db import transaction
 
 from ai.agente import Contexto, SemQuota, responder
 from carteira.models import Origem
+from convites import fluxo as cadastro_por_convite
 
 from . import envio, onboarding
 from .canais import obter_canal
@@ -49,7 +50,9 @@ def _remetente(mensagem, conta, canal):
     # Conversa sem vínculo não tem espaço onde lançar: o caminho é o pareamento.
     usuario = mensagem.usuario or (conta.usuario if conta else None)
     if usuario is None:
-        if conta is not None:
+        # O convite de cadastro vem antes: é o único caminho que cria conta em
+        # vez de exigir uma. Quando não é convite, segue o pareamento de sempre.
+        if conta is not None and not cadastro_por_convite.tratar(mensagem, conta, canal):
             _tentar_parear(mensagem, conta, canal)
         return None, None
 
