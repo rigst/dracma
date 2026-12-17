@@ -1,4 +1,4 @@
-{% load static %}<!doctype html>
+{% load static lembretes %}<!doctype html>
 <html lang="pt-br">
 <head>
 <meta charset="utf-8">
@@ -7,6 +7,7 @@
 <meta name="description" content="{% block description %}Assistente financeira com IA no Telegram.{% endblock %}">
 <link rel="icon" href="{% static 'img/favicon.svg' %}" type="image/svg+xml">
 <link rel="stylesheet" href="{% static 'css/app.css' %}">
+<link rel="stylesheet" href="{% static 'css/lembretes.css' %}">
 {% include "pwa/_head.html" %}
 {% comment %}
 Pré-pintura: lê o tema salvo ANTES do primeiro paint. Sem isto, quem usa o tema
@@ -30,6 +31,7 @@ escuro vê um lampejo de mármore em toda navegação.
     <nav class="friso-menu" aria-label="Principal">
       <a href="{% url 'carteira:painel' %}" aria-current="page">Painel</a>
       <a href="{% url 'carteira:painel' %}?conectar=1">Telegram</a>
+      {% if not user.is_visitante %}<a href="{% url 'carteira:painel' %}?lembretes=1" hx-get="{% url 'push:preferencias' %}" hx-target="#dialogo-corpo">Lembretes</a>{% endif %}
       <a href="{% url 'carteira:exportar' %}">Exportar</a>
     </nav>
     {% endif %}
@@ -38,7 +40,7 @@ escuro vê um lampejo de mármore em toda navegação.
       <button type="button" class="friso-botao" id="alternar-tema"
               aria-label="Alternar entre mármore e cerâmica">Tema</button>
       {% if user.is_authenticated %}
-        <form method="post" action="{% url 'logout' %}">{% csrf_token %}
+        <form method="post" action="{% url 'logout' %}" data-logout>{% csrf_token %}
           <button type="submit" class="friso-botao">Sair</button>
         </form>
       {% else %}
@@ -84,5 +86,6 @@ conter item de lista, e a lista existia só para pendurar o role.
 
 <script src="{% static 'js/htmx.min.js' %}"></script>
 <script src="{% static 'js/app.js' %}" defer></script>
+{% lembretes_config %}<script src="{% static 'js/lembretes.js' %}" defer></script>
 </body>
 </html>

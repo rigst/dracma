@@ -1,0 +1,27 @@
+{% if problema %}{% comment %}
+Aviso do painel: o lembrete não tem por onde sair. Fechar grava no servidor
+(e não no navegador) para valer em todos os aparelhos; volta em alguns dias se
+o problema continuar (push/templatetags/lembretes.py).
+{% endcomment %}
+<aside class="lembrete-aviso" aria-label="Lembretes de gastos">
+  <svg class="lembrete-aviso-icone" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg>
+  <p class="lembrete-aviso-texto">
+    {% if problema == "nenhum" %}
+      Pra receber os lembretes de anotar os gastos, conecte o Telegram{% if situacao.push_disponivel %} ou ative as notificações{% endif %}.
+    {% else %}
+      O canal que você escolheu para os lembretes não está funcionando agora.
+    {% endif %}
+    <span class="lembrete-aviso-atalhos">
+      {% if not situacao.telegram %}<button type="button" class="lembrete-aviso-atalho" hx-get="{% url 'bot:conectar' %}" hx-target="#dialogo-corpo">Conectar o Telegram</button>{% endif %}
+      {% if not situacao.push and situacao.push_disponivel %}<button type="button" class="lembrete-aviso-atalho" hx-get="{% url 'push:preferencias' %}" hx-target="#dialogo-corpo">Ativar notificações</button>{% endif %}
+      {% if problema == "escolhido" %}<button type="button" class="lembrete-aviso-atalho" hx-get="{% url 'push:preferencias' %}" hx-target="#dialogo-corpo">Escolher outro canal</button>{% endif %}
+    </span>
+  </p>
+  <button type="button" class="lembrete-aviso-fechar" aria-label="Fechar aviso"
+          hx-post="{% url 'push:dispensar_aviso' %}"
+          hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'
+          hx-target="closest .lembrete-aviso" hx-swap="outerHTML">
+    <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
+  </button>
+</aside>
+{% endif %}

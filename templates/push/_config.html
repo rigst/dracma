@@ -1,0 +1,12 @@
+{% if ligado %}{% comment %}
+Dados do static/js/lembretes.js. Em toda página (e não só no diálogo) porque é
+daqui que o aparelho já inscrito por ESTA conta se reapresenta ao servidor
+depois de um novo login (o logout tira a inscrição, ver push/signals.py).
+{% endcomment %}
+<div id="lembretes-config" hidden
+     data-vapid-public-key="{{ vapid_public_key }}"
+     data-usuario="{{ usuario_id }}"
+     data-url-subscribe="{% url 'push:subscribe' %}"
+     data-url-unsubscribe="{% url 'push:unsubscribe' %}"
+     data-url-preferencias="{% url 'push:preferencias' %}"></div>
+{% endif %}
