@@ -48,6 +48,7 @@ urlpatterns = [
     # Entrada pelo link mágico do Telegram e definição de senha de quem
     # nasceu lá (app `convites`).
     path("acesso/", include("convites.urls")),
+    path("push/", include("push.urls")),
     # PWA na raiz: o service worker só controla o que está abaixo da pasta
     # de onde vem (ver pwa/views.py).
     path("", include("pwa.urls")),

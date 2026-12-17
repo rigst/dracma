@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load lembretes %}
 {% block title %}Painel · Dracma{% endblock %}
 
 {% block content %}
@@ -13,6 +14,8 @@
   </div>
 </div>
 
+{% aviso_lembrete %}
+
 <div id="painel-corpo">
   {% include "carteira/_painel_corpo.html" %}
 </div>
@@ -22,5 +25,9 @@
 {% if abrir_conectar %}
 {# Chegou por link de e-mail ou pelo convite do Telegram: abre o diálogo. #}
 <div hx-get="{% url 'bot:conectar' %}" hx-target="#dialogo-corpo" hx-trigger="load"></div>
+{% endif %}
+{% if request.GET.lembretes %}
+{# Menu "Lembretes" aberto sem HTMX (nova aba, JS bloqueado): abre o diálogo. #}
+<div hx-get="{% url 'push:preferencias' %}" hx-target="#dialogo-corpo" hx-trigger="load"></div>
 {% endif %}
 {% endblock %}

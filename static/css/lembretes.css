@@ -1,0 +1,73 @@
+/* Lembretes de gastos: aviso do painel, diálogo de canal e tela de resposta
+   rápida. Arquivo próprio para não engordar o app.css; só tokens de lá. */
+
+/* ---- aviso do painel --------------------------------------------------- */
+.lembrete-aviso {
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: .75rem; align-items: start;
+  margin: 0 0 1.25rem; padding: .8rem 1rem;
+  background: var(--painel);
+  border: 1px solid var(--borda);
+  border-left: 3px solid var(--atencao);
+  border-radius: var(--raio-p);
+}
+.lembrete-aviso-icone { width: 1.25rem; height: 1.25rem; margin-top: .1rem; color: var(--atencao); }
+.lembrete-aviso-texto { margin: 0; font-size: .9rem; line-height: 1.5; color: var(--texto-suave); }
+.lembrete-aviso-atalhos { display: flex; flex-wrap: wrap; gap: .25rem 1rem; margin-top: .35rem; }
+.lembrete-aviso-atalho,
+.lembretes-atalho {
+  padding: 0; background: none; border: 0;
+  font: inherit; font-weight: 600; color: var(--acento-forte);
+  text-decoration: underline; text-underline-offset: .18em; cursor: pointer;
+}
+.lembrete-aviso-atalho:hover,
+.lembretes-atalho:hover { color: var(--acento); }
+.lembrete-aviso-fechar {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 1.9rem; height: 1.9rem; padding: 0;
+  background: none; border: 0; border-radius: var(--raio-p);
+  color: var(--texto-fraco); cursor: pointer;
+}
+.lembrete-aviso-fechar svg { width: .95rem; height: .95rem; }
+.lembrete-aviso-fechar:hover { background: var(--painel-2); color: var(--texto); }
+
+/* ---- diálogo "Lembretes" ----------------------------------------------- */
+.lembretes-intro { margin-top: 0; }
+.lembretes-salvo { margin: 1rem 0 0; }
+.lembretes-opcoes { margin: 1.25rem 0 0; padding: 0; border: 0; }
+.lembretes-legenda {
+  margin-bottom: .5rem; padding: 0;
+  font-family: var(--display); font-size: 1.15rem; font-weight: 600; color: var(--texto);
+}
+.lembretes-opcao {
+  display: grid; grid-template-columns: auto minmax(0, 1fr);
+  column-gap: .6rem; align-items: baseline;
+  padding: .55rem 0;
+  border-top: 1px solid var(--borda);
+}
+.lembretes-opcao:first-of-type { border-top: 0; }
+.lembretes-rotulo { font-weight: 600; color: var(--texto); cursor: pointer; }
+.lembretes-descricao {
+  grid-column: 2; margin: .15rem 0 0;
+  font-size: .85rem; line-height: 1.45; color: var(--texto-suave);
+}
+.lembretes-opcao--off .lembretes-rotulo { color: var(--texto-fraco); cursor: default; }
+.lembretes-falta { color: var(--texto-fraco); }
+
+.lembretes-push {
+  margin-top: 1.25rem; padding: 1rem;
+  background: var(--painel-2);
+  border: 1px solid var(--borda);
+  border-radius: var(--raio-p);
+}
+.lembretes-push h3 { margin: 0; font-size: 1rem; }
+.lembretes-push-estado[hidden] { display: none; }
+.lembretes-push-estado .botao { margin-top: .75rem; }
+.lembretes-push-ativar { display: inline-flex; align-items: center; gap: .45rem; }
+.lembretes-push-ok { display: flex; align-items: center; gap: .4rem; color: var(--positivo); }
+.lembretes-glifo { width: 1.1em; height: 1.1em; flex: none; }
+.lembretes-acoes { margin-top: 1.5rem; }
+
+/* ---- tela de resposta rápida ------------------------------------------- */
+.responder .conversa { max-height: 50vh; }
+.responder-nota { margin-top: .75rem; }

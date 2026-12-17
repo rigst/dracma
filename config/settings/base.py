@@ -49,6 +49,7 @@ INSTALLED_APPS = [
     "legal",
     "convites",
     "pwa",
+    "push",
 ]
 
 MIDDLEWARE = [
@@ -181,6 +182,18 @@ CELERY_RESULT_SERIALIZER = "json"
 CELERY_TIMEZONE = TIME_ZONE
 CELERY_TASK_TRACK_STARTED = True
 
+# Horários do lembrete de gastos (HH:MM, Brasília); aparecem também no portal.
+LEMBRETE_GASTOS_ALMOCO = os.getenv("LEMBRETE_GASTOS_ALMOCO", "12:30")
+LEMBRETE_GASTOS_NOITE = os.getenv("LEMBRETE_GASTOS_NOITE", "20:30")
+
+
+def _crontab_hhmm(valor: str) -> crontab:
+    """Converte "12:30" no crontab diário às 12h30 (no CELERY_TIMEZONE). Valor torto
+    derruba o boot em vez de agendar o lembrete para a hora errada calado."""
+    hora, minuto = valor.strip().split(":")
+    return crontab(hour=int(hora), minute=int(minuto))
+
+
 CELERY_BEAT_SCHEDULE = {
     "cleanup-expired-visitors": {
         "task": "accounts.tasks.cleanup_expired_visitors",
@@ -204,6 +217,18 @@ CELERY_BEAT_SCHEDULE = {
     "resumo-semanal": {
         "task": "carteira.tasks.resumo_semanal",
         "schedule": crontab(day_of_week=1, hour=9, minute=30),
+    },
+    # Lembrete de anotar os gastos, pelo Telegram ou pela notificação do app
+    # (push/tasks.py decide o canal de cada pessoa).
+    "lembrar-gastos-almoco": {
+        "task": "push.tasks.lembrar_gastos",
+        "schedule": _crontab_hhmm(LEMBRETE_GASTOS_ALMOCO),
+        "kwargs": {"periodo": "almoco"},
+    },
+    "lembrar-gastos-noite": {
+        "task": "push.tasks.lembrar_gastos",
+        "schedule": _crontab_hhmm(LEMBRETE_GASTOS_NOITE),
+        "kwargs": {"periodo": "noite"},
     },
 }
 
@@ -348,6 +373,37 @@ TELEGRAM_SIGNUP_ENABLED = os.getenv("TELEGRAM_SIGNUP_ENABLED", "False").lower() 
     "1",
     "yes",
 )
+
+
+# ==============================================================================
+# Notificação do app (Web Push padrão com VAPID, push/envio.py)
+# ==============================================================================
+
+# Par VAPID em base64url (`manage.py gerar_chaves_vapid`): a pública vai para o
+# navegador, a privada assina cada envio. Sem as duas a notificação fica
+# DESLIGADA (sem botão, /push/ em 404) e o lembrete sai só pelo Telegram.
+VAPID_PUBLIC_KEY = os.getenv("VAPID_PUBLIC_KEY", "")
+VAPID_PRIVATE_KEY = os.getenv("VAPID_PRIVATE_KEY", "")
+# Contato que o protocolo exige no token VAPID (claim "sub"): o push service
+# usa para avisar de abuso ou mudança. Vazio, cai no SITE_URL.
+VAPID_CLAIMS_EMAIL = os.getenv("VAPID_CLAIMS_EMAIL", "")
+
+# O servidor faz POST no endpoint que o NAVEGADOR mandou: preso a estes push
+# services (host igual ou subdomínio, só https), senão um usuário cadastraria
+# http://localhost:6379/ e usaria o worker como proxy (SSRF).
+PUSH_HOSTS_PERMITIDOS = (
+    "fcm.googleapis.com",  # Chrome, Edge novo, Samsung Internet, Opera
+    "android.googleapis.com",  # endpoints antigos do Chrome
+    "push.services.mozilla.com",  # Firefox
+    "push.apple.com",  # Safari (macOS e iOS 16.4+ com o app instalado)
+    "notify.windows.com",  # Edge legado / Windows
+)
+# Teto de aparelhos por pessoa: aparelho trocado não desinscreve o velho, e
+# sem o teto cada lembrete iria para uma lista que só cresce.
+PUSH_MAX_DISPOSITIVOS = int(os.getenv("PUSH_MAX_DISPOSITIVOS", "10"))
+# Validade do token que a notificação carrega para a resposta inline: cobre o
+# lembrete do almoço respondido de madrugada, e não muito mais que isso.
+PUSH_RESPOSTA_VALIDADE_S = int(os.getenv("PUSH_RESPOSTA_VALIDADE_S", str(18 * 3600)))
 
 
 # ==============================================================================
