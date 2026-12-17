@@ -152,10 +152,33 @@ class MesTest(BaseParcelaTest):
         services.criar_limite(espaco=self.espaco, valor="150", categoria="Outros")
         self._comprar()
         limite = self.espaco.limites.get()
-        consumo = services.consumo_do_limite(limite, usuario=self.usuario)
+        # Mês explícito: sem `referencia` o limite mede o mês de HOJE, e a
+        # compra de setembro em 3x não tem parcela nenhuma de dezembro em
+        # diante. O teste passava só enquanto o relógio estava entre setembro
+        # e novembro de 2026.
+        consumo = services.consumo_do_limite(
+            limite, referencia=date(2026, 9, 16), usuario=self.usuario
+        )
         # R$ 100 de 150: não estourou. Com o valor cheio teria estourado.
         self.assertEqual(consumo["gasto"], Decimal("100.00"))
         self.assertFalse(consumo["estourado"])
+
+    def test_o_limite_de_janeiro_conta_a_parcela_da_virada(self):
+        # A parcela que cai no ano seguinte pesa no janeiro dela, e só nele.
+        services.criar_limite(espaco=self.espaco, valor="150", categoria="Outros")
+        self._comprar(valor="400", parcelas=4, quando=date(2026, 11, 10))
+        limite = self.espaco.limites.get()
+        for referencia, esperado in [
+            (date(2026, 12, 31), Decimal("100.00")),
+            (date(2027, 1, 1), Decimal("100.00")),
+            (date(2027, 2, 28), Decimal("100.00")),
+            (date(2027, 3, 1), Decimal("0")),
+        ]:
+            with self.subTest(referencia=referencia):
+                consumo = services.consumo_do_limite(
+                    limite, referencia=referencia, usuario=self.usuario
+                )
+                self.assertEqual(consumo["gasto"], esperado)
 
 
 class RotuloTest(BaseParcelaTest):
