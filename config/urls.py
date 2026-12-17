@@ -45,5 +45,8 @@ urlpatterns = [
     path("legal/", include("legal.urls")),
     path("accounts/", include("accounts.urls")),
     path("bot/", include("bot.urls")),
+    # PWA na raiz: o service worker só controla o que está abaixo da pasta
+    # de onde vem (ver pwa/views.py).
+    path("", include("pwa.urls")),
     path("", include("carteira.urls")),
 ]

@@ -47,6 +47,7 @@ INSTALLED_APPS = [
     "bot",
     "ai",
     "legal",
+    "pwa",
 ]
 
 MIDDLEWARE = [
@@ -377,4 +378,9 @@ LEGAL_VISITOR_EXTRA: dict[str, Any] = {}
 # O webhook do Telegram não pode ser interceptado pelo middleware de
 # re-aceite: um 302 ali vira falha de entrega e, repetida, o Telegram passa a
 # espaçar os updates até o bot ficar mudo.
-LEGAL_ALLOWLIST_EXTRA = ("/bot/webhook/",)
+#
+# As rotas do PWA pelo mesmo motivo: com 302 para o aceite, o navegador
+# recusaria registrar o service worker (ou instalaria o redirecionamento no
+# lugar da página offline) e o manifest deixaria de ser JSON. Nenhuma delas
+# tem dado de usuário. O manifest e os ícones em /static/ já são livres.
+LEGAL_ALLOWLIST_EXTRA = ("/bot/webhook/", "/sw.js", "/manifest.webmanifest", "/offline/")
