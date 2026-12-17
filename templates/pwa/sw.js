@@ -7,6 +7,9 @@
    - navegação → network-first; sem rede, a página offline.
    - resto     → passa direto para a rede (inclusive os pedidos do htmx).
 
+   A notificação do app (push, notificationclick) mora em
+   templates/push/_sw.js, incluído no fim.
+
    HTML nunca é guardado. O painel tem saldo, lançamentos e contas: dado
    financeiro privado, que não pode ficar no aparelho nem vazar para quem
    usar o mesmo navegador depois. A única página no cache é a offline, que é
@@ -77,3 +80,5 @@ self.addEventListener("fetch", (event) => {
     );
   }
 });
+
+{% include "push/_sw.js" %}

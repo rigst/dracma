@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}Responder · Dracma{% endblock %}
+
+{% block content %}
+{% comment %}
+Para onde a notificação leva quando não há campo de texto nela (iPhone,
+Firefox) ou quando a pessoa toca no corpo. É o console do painel sozinho na
+tela, com a caixa já focada: a resposta entra no mesmo histórico.
+{% endcomment %}
+<div class="titulo-secao">
+  <h1>O que rolou hoje?</h1>
+</div>
+
+<div class="painel responder">
+  <div class="conversa" id="conversa">
+    {% include "bot/_falas.html" %}
+  </div>
+
+  <form class="linha-envio"
+        hx-post="{% url 'bot:console' %}"
+        hx-target="#conversa"
+        hx-swap="beforeend"
+        hx-on::after-request="this.reset(); this.mensagem.focus()">
+    {% csrf_token %}
+    <label for="mensagem" class="visualmente-oculto">Sua mensagem</label>
+    <input type="text" id="mensagem" name="mensagem" autocomplete="off" data-responder-foco
+           maxlength="{{ max_chars }}" placeholder="ex.: almoço 32" required>
+    <button type="submit" class="botao">Enviar</button>
+  </form>
+  <p class="nota responder-nota">
+    Um gasto por mensagem ou tudo junto. <a href="{% url 'carteira:painel' %}">Ir para o painel</a>
+  </p>
+</div>
+{% endblock %}
