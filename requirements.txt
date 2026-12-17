@@ -33,6 +33,9 @@ nh3==0.3.7
 # combina com a regra do projeto de não ter bundler: o SVG sai do template do
 # mesmo jeito que os gráficos.
 segno==1.6.6
+# Notificação do app (Web Push com VAPID): cifra o conteúdo e assina o envio
+# direto para o push service do navegador, sem serviço intermediário.
+pywebpush==2.5.0
 # Produção
 gunicorn==26.2.0
 psycopg2-binary==2.9.13
