@@ -15,6 +15,8 @@ from django.db import transaction
 
 from ai.agente import Contexto, SemQuota, responder
 from carteira.models import Origem
+from convites import fluxo as cadastro_por_convite
+from convites import portal
 
 from . import envio, onboarding
 from .canais import obter_canal
@@ -49,7 +51,9 @@ def _remetente(mensagem, conta, canal):
     # Conversa sem vínculo não tem espaço onde lançar: o caminho é o pareamento.
     usuario = mensagem.usuario or (conta.usuario if conta else None)
     if usuario is None:
-        if conta is not None:
+        # O convite de cadastro vem antes: é o único caminho que cria conta em
+        # vez de exigir uma. Quando não é convite, segue o pareamento de sempre.
+        if conta is not None and not cadastro_por_convite.tratar(mensagem, conta, canal):
             _tentar_parear(mensagem, conta, canal)
         return None, None
 
@@ -72,6 +76,20 @@ def _remetente(mensagem, conta, canal):
         return None, None
 
     return usuario, espaco
+
+
+def _comando(mensagem, conta, canal) -> bool:
+    """Comandos que não vão para o agente. True se já foram respondidos.
+
+    O `/start` de quem já está conectado: o agente o leria como uma fala
+    qualquer e tentaria achar um gasto em "/start". O `/portal`, que é pedido
+    de link de entrada, não conversa.
+    """
+    if comando_start(mensagem.texto) is not None:
+        envio.responder(conta, JA_CONECTADO, canal=canal)
+        Mensagem.objects.filter(pk=mensagem.pk).update(status=Mensagem.Status.RESPONDIDA)
+        return True
+    return portal.tratar(mensagem, conta, canal)
 
 
 @shared_task(bind=True, max_retries=3)
@@ -97,11 +115,7 @@ def processar_mensagem(self, mensagem_id: int, file_id: str = "", mime_hint: str
     if usuario is None or espaco is None:
         return
 
-    # `/start` de quem já está conectado não vai para o agente: ele o leria
-    # como uma fala qualquer e tentaria achar um gasto em "/start".
-    if conta is not None and comando_start(mensagem.texto) is not None:
-        envio.responder(conta, JA_CONECTADO, canal=canal)
-        Mensagem.objects.filter(pk=mensagem_id).update(status=Mensagem.Status.RESPONDIDA)
+    if conta is not None and _comando(mensagem, conta, canal):
         return
 
     try:

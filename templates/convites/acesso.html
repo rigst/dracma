@@ -1,0 +1,24 @@
+{% extends "base_portico.html" %}
+{% block title %}E-mail e senha · Dracma{% endblock %}
+
+{% block content %}
+<h2>Entrar também com senha</h2>
+<p class="nota">
+  Sua conta nasceu no Telegram, então hoje você entra pelo link que a Dracma
+  manda quando você pede /portal. Se preferir, escolha um e-mail e uma senha.
+</p>
+<form method="post">
+  {% csrf_token %}
+  {% if form.non_field_errors %}<p class="erro">{{ form.non_field_errors }}</p>{% endif %}
+  {% for campo in form %}
+  <div class="campo">
+    <label for="{{ campo.id_for_label }}">{{ campo.label }}</label>
+    {{ campo }}
+    {% if campo.help_text %}<div class="ajuda">{{ campo.help_text }}</div>{% endif %}
+    {% for e in campo.errors %}<p class="erro">{{ e }}</p>{% endfor %}
+  </div>
+  {% endfor %}
+  <button type="submit" class="botao botao--largo">Salvar</button>
+</form>
+<p class="nota"><a href="{% url 'carteira:painel' %}">Voltar ao painel</a></p>
+{% endblock %}

@@ -92,6 +92,13 @@ def _url(rota: str = "carteira:painel") -> str:
     return f"{base}{reverse(rota)}"
 
 
+def _url_portal(conta) -> str:
+    """Quem nasceu no Telegram não tem senha: recebe o link que já entra."""
+    from convites.portal import trecho_dica
+
+    return trecho_dica(conta) or _url()
+
+
 def texto_convite() -> str:
     return CONVITE_PAREAMENTO.format(url=_url("bot:conectar"))
 
@@ -181,7 +188,7 @@ def avancar(conta, canal=None) -> bool:
     elif etapa == CONECTADO:
         texto, proxima = DICA_LIMITE, PRIMEIRO_LANCAMENTO
     else:
-        texto, proxima = DICA_PORTAL.format(url=_url()), CONCLUIDO
+        texto, proxima = DICA_PORTAL.format(url=_url_portal(conta)), CONCLUIDO
 
     ContaTelegram.objects.filter(pk=conta.pk).update(onboarding_etapa=proxima)
     conta.onboarding_etapa = proxima

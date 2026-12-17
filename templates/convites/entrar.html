@@ -1,0 +1,23 @@
+{% extends "base_portico.html" %}
+{% block title %}Entrar pelo Telegram · Dracma{% endblock %}
+
+{% block content %}
+{% if valido %}
+<h2>Entrar no portal</h2>
+<p class="nota">
+  Este link veio da sua conversa com a Dracma no Telegram. Ele funciona uma vez só.
+</p>
+<form method="post">
+  {% csrf_token %}
+  <input type="hidden" name="t" value="{{ token }}">
+  <button type="submit" class="botao botao--largo">Entrar</button>
+</form>
+{% else %}
+<h2>Link expirado</h2>
+<p class="nota">
+  Este link já foi usado ou passou dos 15 minutos de validade. Mande /portal
+  na conversa com a Dracma no Telegram que ela gera outro.
+</p>
+<p class="nota"><a href="{% url 'login' %}">Entrar com e-mail e senha</a></p>
+{% endif %}
+{% endblock %}

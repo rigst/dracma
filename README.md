@@ -153,6 +153,7 @@ vazios.
 | `ai` | cliente Claude, tools, loop do agente, transcrição |
 | `accounts` | usuário, espaço, modo visitante, quota de IA |
 | `legal` | termos e privacidade versionados, com aceite obrigatório |
+| `convites` | cadastro pelo Telegram por link de convite e o link mágico do `/portal` |
 
 A dependência é de mão única: `bot` e `ai` chamam `carteira`; `carteira` não
 importa nenhum dos dois.
@@ -261,6 +262,30 @@ janela de atendimento, nem template a aprovar. O limite prático é de vazão
 que um projeto pessoal usa.
 
 ---
+
+### Cadastro pelo Telegram (convite)
+
+Para mandar um link a alguém que ainda não tem conta: a pessoa toca, cai no
+bot, lê os Termos e a Privacidade, responde “aceito” e a conta nasce ali, com
+espaço, categorias e o aceite registrado (origem `telegram`). Sem passar pelo
+site. É uma porta fechada de propósito: cada conta nova gasta crédito da API,
+então só entra quem tem um convite válido.
+
+1. Ligue `TELEGRAM_SIGNUP_ENABLED=True` no `.env` (com `False`, o padrão, o
+   `/start c_...` cai no pareamento de sempre e nada disto existe).
+2. Gere o convite, que imprime o link `https://t.me/<bot>?start=c_<token>`:
+
+   ```bash
+   python manage.py criar_convite --nota "pra Ana" --usos 1 --dias 7
+   ```
+
+   Ou pelo admin, em **Convites de cadastro**: o link sai pronto para copiar,
+   com o QR ao lado. `--usos` é quantas contas o mesmo link cria (padrão 1);
+   sem `--dias` ele não expira, mas pode ser desativado a qualquer momento.
+
+Depois, para abrir o portal, a pessoa manda `/portal` no bot e recebe um link
+que entra direto, de uso único e válido por 15 minutos. No portal, o menu
+**Senha** deixa escolher e-mail e senha para entrar sem o Telegram.
 
 ## Custo da IA
 

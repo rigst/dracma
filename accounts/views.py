@@ -21,6 +21,7 @@ from legal.models import OrigemAceite
 from legal.services import documentos_vigentes, registrar_aceite
 from legal.utils import ip_do_request
 
+from .espacos import preparar_espaco
 from .forms import CadastroForm
 from .limites import excedeu_limite
 from .visitantes import criar_visitante
@@ -145,7 +146,7 @@ def confirmar_email(request, uidb64, token):
     ):
         usuario.is_active = True
         usuario.save(update_fields=["is_active"])
-        _preparar_espaco(usuario)
+        preparar_espaco(usuario)
         login(request, usuario)
         # O aceite foi dado no formulário de cadastro; registra-se aqui, na
         # confirmação, que é quando a conta passa a existir de fato.
@@ -155,19 +156,6 @@ def confirmar_email(request, uidb64, token):
 
     messages.error(request, "Link de confirmação inválido ou expirado.")
     return redirect("login")
-
-
-def _preparar_espaco(usuario):
-    """Toda conta precisa de um espaço com categorias para a primeira mensagem
-    não cair em 'sem categoria'."""
-    from carteira.seeds import semear_categorias
-
-    from .models import Espaco
-
-    if usuario.espaco_id is None:
-        usuario.espaco = Espaco.objects.create()
-        usuario.save(update_fields=["espaco"])
-    semear_categorias(usuario.espaco)
 
 
 class Entrar(LoginView):

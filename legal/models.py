@@ -30,6 +30,7 @@ class OrigemAceite(models.TextChoices):
     VISITANTE = "visitante", "Entrada como visitante"
     REACEITE = "reaceite", "Re-aceite de nova versão"
     UPLOAD_ANONIMO = "upload_anonimo", "Uso anônimo"
+    TELEGRAM = "telegram", "Cadastro pelo Telegram"
 
 
 class DocumentoLegalQuerySet(models.QuerySet):

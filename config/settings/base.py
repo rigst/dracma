@@ -47,6 +47,7 @@ INSTALLED_APPS = [
     "bot",
     "ai",
     "legal",
+    "convites",
     "pwa",
     "push",
 ]
@@ -361,6 +362,17 @@ TELEGRAM_MAX_MIDIA_BYTES = int(os.getenv("TELEGRAM_MAX_MIDIA_BYTES", str(20 * 10
 # e desenha no portal (é o que sustenta a demo pública e o desenvolvimento
 # local sem túnel HTTPS).
 CANAL_PADRAO = os.getenv("CANAL_PADRAO", "telegram" if TELEGRAM_ENABLED else "console")
+
+# Cadastro pelo Telegram, por link de convite (app `convites`). Desligado, o
+# `/start c_<token>` cai no pareamento como qualquer payload desconhecido, o
+# `/portal` segue para o agente e a rota do link mágico responde 404. Porta
+# fechada mesmo ligado: só entra quem tem um convite válido, porque cada conta
+# nova gasta crédito da API.
+TELEGRAM_SIGNUP_ENABLED = os.getenv("TELEGRAM_SIGNUP_ENABLED", "False").lower() in (
+    "true",
+    "1",
+    "yes",
+)
 
 
 # ==============================================================================
