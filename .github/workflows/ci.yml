@@ -32,7 +32,7 @@ jobs:
       # development com o banco trocado. O CI central sobe postgres:16 com
       # usuário/senha/banco `postgres` (ver test-env abaixo).
       test-settings-module: config.settings.test
-      source-paths: "accounts ai bot carteira config convites core legal"
+      source-paths: "accounts ai bot carteira config convites core legal pwa"
       postgres: true
 
       # Nada tolerado: toda etapa bloqueia. O caminho foi o do RUNBOOK.md §4

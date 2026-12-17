@@ -7,6 +7,7 @@
 <meta name="description" content="{% block description %}Assistente financeira com IA no Telegram.{% endblock %}">
 <link rel="icon" href="{% static 'img/favicon.svg' %}" type="image/svg+xml">
 <link rel="stylesheet" href="{% static 'css/app.css' %}">
+{% include "pwa/_head.html" %}
 {% comment %}
 Pré-pintura: lê o tema salvo ANTES do primeiro paint. Sem isto, quem usa o tema
 escuro vê um lampejo de mármore em toda navegação.
@@ -77,6 +78,8 @@ conter item de lista, e a lista existia só para pendurar o role.
   </div>
 </footer>
 {% endblock %}
+
+{% if user.is_authenticated %}{% include "pwa/_banner.html" %}{% endif %}
 
 <dialog id="dialogo"><div id="dialogo-corpo" class="dialogo-corpo"></div></dialog>
 
