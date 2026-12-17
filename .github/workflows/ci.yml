@@ -32,7 +32,7 @@ jobs:
       # development com o banco trocado. O CI central sobe postgres:16 com
       # usuário/senha/banco `postgres` (ver test-env abaixo).
       test-settings-module: config.settings.test
-      source-paths: "accounts ai bot carteira config core legal pwa"
+      source-paths: "accounts ai bot carteira config core legal push pwa"
       postgres: true
 
       # Nada tolerado: toda etapa bloqueia. O caminho foi o do RUNBOOK.md §4
@@ -167,6 +167,12 @@ jobs:
       #     pelas telas e pelas ferramentas da IA; empacotá-los num dataclass
       #     só moveria os mesmos 16 nomes para outro arquivo, e faria as duas
       #     pontas construírem um objeto intermediário para desmontá-lo aqui.
+      # e9  S4502, csrf_exempt em push/views.py (`resposta`). Quem chama é o
+      #     service worker, ao responder a notificação: ele não tem DOM para
+      #     ler o token de CSRF, e a sessão pode já ter vencido. A view não
+      #     olha request.user: autentica pelo token assinado (TimestampSigner,
+      #     salt próprio, validade de 18h, nonce de uso único) que viaja
+      #     dentro da notificação cifrada. Sem o token, 403.
       # e7  S1192, o verbose_name "criado em" repetido nos models. Uma
       #     constante para rótulo de campo do Django é pior do que o problema:
       #     afasta o texto do campo que o usa e não é o que se lê em nenhum
@@ -174,7 +180,7 @@ jobs:
       sonar-args: >-
         -Dsonar.qualitygate.wait=true
         -Dsonar.coverage.exclusions=**/migrations/**,**/tests_*.py,**/tests.py,**/fakes.py,**/*.js,**/*.html
-        -Dsonar.issue.ignore.multicriteria=e1,e2,e3,e4,e5,e6,e7,e8
+        -Dsonar.issue.ignore.multicriteria=e1,e2,e3,e4,e5,e6,e7,e8,e9
         -Dsonar.issue.ignore.multicriteria.e1.ruleKey=python:S4502
         -Dsonar.issue.ignore.multicriteria.e1.resourceKey=bot/views.py
         -Dsonar.issue.ignore.multicriteria.e2.ruleKey=python:S2208
@@ -191,3 +197,5 @@ jobs:
         -Dsonar.issue.ignore.multicriteria.e7.resourceKey=**/models.py
         -Dsonar.issue.ignore.multicriteria.e8.ruleKey=python:S107
         -Dsonar.issue.ignore.multicriteria.e8.resourceKey=carteira/services.py
+        -Dsonar.issue.ignore.multicriteria.e9.ruleKey=python:S4502
+        -Dsonar.issue.ignore.multicriteria.e9.resourceKey=push/views.py
