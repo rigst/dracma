@@ -4,7 +4,7 @@
 #
 # Para atualizar: suba o pin aqui e regere o lock com o script do CI central,
 #   python /home/rod/ci/scripts/gerar_lock.py --python-version 3.12
-Django==6.1.2
+Django==6.1.4
 celery==5.6.3
 redis==8.1.0
 python-dotenv==1.2.4
@@ -22,7 +22,9 @@ requests==2.34.2
 # CVE-2026-112907/112908/112909/112910/112911/112912/112913/112915/112934/
 # 112935/112936/112938/112939/112940. A 4.0.0 que o lock trazia tem as 14; a
 # 4.2.1 é a menor versão que corrige todas (a 4.0.9 só fecha a 112936).
-filelock==4.2.7
+# Em 12/2026 a 4.2.7 ganhou mais 25 (CVE-2026-1443xx/1444xx), corrigidas
+# juntas na 4.3.0.
+filelock==4.3.0
 # Chamadas HTTP à Bot API do Telegram (envio e download de mídia).
 httpx==0.28.1
 # App `legal`: renderiza as políticas em Markdown e sanitiza o HTML por
