@@ -36,3 +36,10 @@ updates:
       producao:
         applies-to: version-updates
         patterns: ["*"]
+    # O django-unfold 0.112 em diante exige Python 3.13 e o dracma roda 3.12
+    # (servidor e CI). Sem esta trava a PR semanal inteira fica vermelha no
+    # job do lock, que não acha versão instalável. Tirar quando o app subir
+    # para Python 3.13.
+    ignore:
+      - dependency-name: django-unfold
+        versions: [">=0.112.0"]
