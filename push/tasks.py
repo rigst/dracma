@@ -56,11 +56,11 @@ def lembrar_gastos(periodo: str) -> int:
         # segura o segundo envio do mesmo lembrete no mesmo dia.
         if not cache.add(f"lembrete:{usuario.pk}:{hoje:%Y-%m-%d}:{periodo}", 1, 20 * 3600):
             continue
-        alcancados += int(_lembrar(usuario, periodo, hoje))
+        alcancados += int(_lembrar(usuario, periodo))
     return alcancados
 
 
-def _lembrar(usuario, periodo: str, hoje) -> bool:
+def _lembrar(usuario, periodo: str) -> bool:
     escolhidos = canais.canais_do_lembrete(usuario)
     if not escolhidos:
         return False

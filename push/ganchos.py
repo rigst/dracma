@@ -76,6 +76,10 @@ def _plural(n: int, singular: str, plural: str) -> str:
     return f"{n} {singular if n == 1 else plural}"
 
 
+def _lancamentos(n: int) -> str:
+    return _plural(n, "lançamento", "lançamentos")
+
+
 @dataclass(frozen=True)
 class Gancho:
     codigo: str
@@ -183,53 +187,55 @@ def _novato(ctx: Contexto, periodo: str):
     if not ctx.novato:
         return None
     n = ctx.total_lancamentos
-    fatos = {"n": n, "lancs": _plural(n, "lançamento", "lançamentos")}
+    fatos = {"n": n, "lancs": _lancamentos(n)}
     return Gancho("novato" if n else "novato_zero", 55, DIA, fatos)
 
 
-def _fim_ou_inicio(ctx: Contexto, periodo: str):
+def _falta(restam: int) -> str:
+    if restam == 0:
+        return "Hoje é o último dia do mês"
+    if restam == 1:
+        return "Falta 1 dia pro mês acabar"
+    return f"Faltam {restam} dias pro mês acabar"
+
+
+def _fim_de_mes(ctx: Contexto, periodo: str):
+    if ctx.dias_restantes > FIM_DE_MES_DIAS:
+        return None
+    projecao = ctx.projecao
+    return Gancho(
+        "fim_de_mes",
+        50,
+        CALENDARIO,
+        {"fim": _falta(ctx.dias_restantes)},
+        {"projecao": projecao, "gasto": ctx.gasto_mes} if projecao else {},
+        quanto=projecao,
+        rotulo_quanto="projeção",
+        texto="fim_de_mes_projecao" if projecao else "fim_de_mes",
+    )
+
+
+def _inicio_de_mes(ctx: Contexto, periodo: str):
     hoje = ctx.hoje
-    if ctx.dias_restantes <= FIM_DE_MES_DIAS:
-        restam = ctx.dias_restantes
-        fim = (
-            "Hoje é o último dia do mês"
-            if restam == 0
-            else (
-                "Falta 1 dia pro mês acabar"
-                if restam == 1
-                else f"Faltam {restam} dias pro mês acabar"
-            )
-        )
-        projecao = ctx.projecao
-        return Gancho(
-            "fim_de_mes",
-            50,
-            CALENDARIO,
-            {"fim": fim},
-            {"projecao": projecao, "gasto": ctx.gasto_mes} if projecao else {},
-            quanto=projecao,
-            rotulo_quanto="projeção",
-            texto="fim_de_mes_projecao" if projecao else "fim_de_mes",
-        )
-    if hoje.day <= INICIO_DE_MES_DIAS:
-        passado = ctx.gasto_mes_passado if not ctx.novato else None
-        mes, anterior = MESES[hoje.month - 1], MESES[(hoje.month - 2) % 12]
-        return Gancho(
-            "inicio_de_mes",
-            50,
-            CALENDARIO,
-            {
-                "mes": mes,
-                "Mes": mes.capitalize(),
-                "anterior": anterior,
-                "Anterior": anterior.capitalize(),
-            },
-            {"passado": passado} if passado else {},
-            quanto=passado,
-            rotulo_quanto=anterior,
-            texto="inicio_de_mes_passado" if passado else "inicio_de_mes",
-        )
-    return None
+    if hoje.day > INICIO_DE_MES_DIAS:
+        return None
+    passado = None if ctx.novato else ctx.gasto_mes_passado
+    mes, anterior = MESES[hoje.month - 1], MESES[(hoje.month - 2) % 12]
+    return Gancho(
+        "inicio_de_mes",
+        50,
+        CALENDARIO,
+        {
+            "mes": mes,
+            "Mes": mes.capitalize(),
+            "anterior": anterior,
+            "Anterior": anterior.capitalize(),
+        },
+        {"passado": passado} if passado else {},
+        quanto=passado,
+        rotulo_quanto=anterior,
+        texto="inicio_de_mes_passado" if passado else "inicio_de_mes",
+    )
 
 
 def _calendario(ctx: Contexto, periodo: str):
@@ -252,7 +258,7 @@ def _compartilhado(ctx: Contexto, periodo: str):
         {
             "n": ctx.compartilhados_hoje,
             "gastos": _plural(ctx.compartilhados_hoje, "gasto", "gastos"),
-            "lancs": _plural(ctx.compartilhados_hoje, "lançamento", "lançamentos"),
+            "lancs": _lancamentos(ctx.compartilhados_hoje),
             "quem": ctx.quem_compartilhou or "Alguém do espaço",
             "cat": ctx.categoria_compartilhada,
         },
@@ -309,7 +315,7 @@ def _generico(ctx: Contexto, periodo: str):
     n = ctx.lancados_hoje
     fatos = {
         "n": n,
-        "lancs": _plural(n, "lançamento", "lançamentos"),
+        "lancs": _lancamentos(n),
         "coisas": _plural(n, "coisa", "coisas"),
     }
     return Gancho(GENERICO, 0, DIA, fatos, texto=f"generico_{'com' if n else 'sem'}_{periodo}")
@@ -322,7 +328,8 @@ DETECTORES = (
     _faltando,
     _ritmo,
     _novato,
-    _fim_ou_inicio,
+    _fim_de_mes,
+    _inicio_de_mes,
     _calendario,
     _compartilhado,
     _silencio,

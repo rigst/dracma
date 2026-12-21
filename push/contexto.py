@@ -385,19 +385,25 @@ def _categoria_faltando(usuario, hoje: date, linhas, autoria) -> tuple[str | Non
     return nome, vezes
 
 
+def _consumo(limite, hoje: date, linhas) -> tuple:
+    """(limite, gasto, percentual) pelos olhos da pessoa, com a mesma janela
+    de `services.consumo_do_limite`: o temporário conta do início ao fim, o
+    mensal conta o mês. Sem categoria, é o teto geral e soma todas."""
+    inicio, fim = limite.inicio, limite.fim
+    if not (limite.temporario and inicio and fim):
+        inicio, fim = services.limites_do_mes(hoje)
+    gasto = _soma(linhas, inicio, fim, limite.categoria_id)
+    return limite, gasto, int(gasto / limite.valor * 100) if limite.valor else 0
+
+
 def _limites_vistos(usuario, hoje: date, limites, linhas) -> list[LimiteVisto]:
-    """Consumo de cada limite pelos olhos da pessoa (mesma regra de
-    `services.consumo_do_limite`), só os que passaram do ponto de alerta."""
-    perto = []
-    for limite in limites:
-        inicio, fim = limite.inicio, limite.fim
-        if not (limite.temporario and inicio and fim):
-            inicio, fim = services.limites_do_mes(hoje)
-        # categoria_id None é o teto geral: soma todas as categorias.
-        gasto = _soma(linhas, inicio, fim, limite.categoria_id)
-        percentual = int(gasto / limite.valor * 100) if limite.valor else 0
-        if percentual >= settings.LIMITE_ALERTA_PERCENTUAL:
-            perto.append((limite, gasto, percentual))
+    """Os limites que passaram do ponto de alerta, e se o alerta de
+    `carteira.tasks.verificar_limites` já saiu para a pessoa."""
+    perto = [
+        (limite, gasto, percentual)
+        for limite, gasto, percentual in (_consumo(limite, hoje, linhas) for limite in limites)
+        if percentual >= settings.LIMITE_ALERTA_PERCENTUAL
+    ]
     if not perto:
         return []
 

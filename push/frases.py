@@ -23,6 +23,8 @@ from carteira import vozes
 
 # -- convites (sempre o fim da mensagem) --------------------------------------
 
+RESPONDE = "Responde aqui."
+
 CONVITE_TELEGRAM = (
     "Me conta que eu anoto.",
     "Responde aqui com o que gastou.",
@@ -30,7 +32,7 @@ CONVITE_TELEGRAM = (
     "É só responder aqui, um gasto por mensagem ou tudo junto.",
 )
 
-CONVITE_PUSH = ("Me conta?", "Responde aqui.", "Me conta que eu anoto.")
+CONVITE_PUSH = ("Me conta?", RESPONDE, "Me conta que eu anoto.")
 
 CONVITE_TELEGRAM_ESPECIAL = {
     "conta": (
@@ -51,8 +53,8 @@ CONVITE_TELEGRAM_ESPECIAL = {
 }
 
 CONVITE_PUSH_ESPECIAL = {
-    "conta": ("Já pagou? Me conta.", "Responde aqui.", "Me avisa?"),
-    "salario_previsto": ("Caiu? Me conta.", "Responde aqui.", "Me avisa?"),
+    "conta": ("Já pagou? Me conta.", RESPONDE, "Me avisa?"),
+    "salario_previsto": ("Caiu? Me conta.", RESPONDE, "Me avisa?"),
 }
 
 # -- mitologia (às vezes: as vazias são os dias sem) --------------------------
