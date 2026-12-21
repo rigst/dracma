@@ -795,3 +795,19 @@ class ConsultasTests(ComBanco):
         self._preparar(por_mes=4)
         with self.assertNumQueries(contexto.MAX_CONSULTAS):
             self.coletar()
+
+
+class ExemploRepetidoTests(SimpleTestCase):
+    """A dica do novato já traz “almoço 32”: o fecho não pode trazer outro
+    exemplo entre aspas na mesma mensagem (visto em produção, 21/12/2026)."""
+
+    def test_no_maximo_um_exemplo_por_mensagem(self):
+        base = ctx_puro(novato=True, total_lancamentos=5)
+        for dia in range(60):
+            ctx = dataclasses.replace(base, agora=momento(QUINTA + timedelta(days=dia)))
+            for periodo in textos.PERIODOS:
+                texto = textos.mensagem_telegram(
+                    ganchos.escolher_ganchos(ctx, periodo), ctx, periodo
+                )
+                with self.subTest(dia=dia, periodo=periodo):
+                    self.assertLessEqual(texto.count("\u201calmoço 32"), 1, texto)

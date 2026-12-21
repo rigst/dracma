@@ -47,6 +47,10 @@ NOMES = ("cat", "quem", "desc")
 TITULO_PUSH = {ALMOCO: "Hora do almoço", NOITE: "Fechando o dia"}
 
 
+# Abre aspas tipográficas: é como toda frase de exemplo (“almoço 32”) começa.
+ABRE_ASPAS = "\u201c"
+
+
 def _rodar(tabela, ctx, chave: str, periodo: str) -> str:
     """Uma frase da tabela: estável no dia, andando a cada dia."""
     return escolher(tabela, f"lembrete:{ctx.usuario_id}:{chave}:{periodo}", ctx.hoje.toordinal())
@@ -72,8 +76,14 @@ def _campos_push(gancho, mostrar_valores: bool) -> dict:
     return campos
 
 
-def _convite(tabela_especial, tabela_padrao, gancho, ctx, periodo) -> str:
+def _convite(tabela_especial, tabela_padrao, gancho, ctx, periodo, ja_dito: str = "") -> str:
+    """O fecho da mensagem. Se o texto antes dele já deu um exemplo entre aspas
+    (ex.: a dica do novato com “almoço 32”), o fecho não traz outro: dois
+    exemplos na mesma mensagem soam repetidos."""
     convites = tabela_especial.get(gancho.codigo, tabela_padrao)
+    if ABRE_ASPAS in ja_dito:
+        sem_exemplo = tuple(c for c in convites if ABRE_ASPAS not in c)
+        convites = sem_exemplo or convites
     return _rodar(convites, ctx, f"{gancho.codigo}:convite", periodo)
 
 
@@ -97,7 +107,14 @@ def mensagem_telegram(ganchos, ctx, periodo: str) -> str:
         mitos = frases.MITOS_ESPECIAIS.get(principal.codigo, frases.MITOS)
         partes.append(_rodar(mitos, ctx, f"{principal.codigo}:mito", periodo))
     partes.append(
-        _convite(frases.CONVITE_TELEGRAM_ESPECIAL, frases.CONVITE_TELEGRAM, principal, ctx, periodo)
+        _convite(
+            frases.CONVITE_TELEGRAM_ESPECIAL,
+            frases.CONVITE_TELEGRAM,
+            principal,
+            ctx,
+            periodo,
+            ja_dito=" ".join(partes),
+        )
     )
     return " ".join(p for p in partes if p)
 
