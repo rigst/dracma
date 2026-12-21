@@ -4,99 +4,121 @@ Mesma regra de voz de carteira/vozes.py: o texto não passa por modelo nenhum,
 então a Dracma precisa existir aqui também, e a escolha é DETERMINÍSTICA (a
 chave da pessoa decide onde ela começa e o dia anda dali), nunca sorteio.
 
-E uma regra que é só deste arquivo: NADA de valor, saldo ou categoria. A
-notificação aparece na tela bloqueada, e o Telegram também mostra a prévia da
-mensagem nela. O único número que entra é a contagem de lançamentos do dia,
-que não diz quanto ninguém gastou.
+Do que falar vem de push/ganchos.py (o contexto da pessoa: conta vencendo,
+limite, ritmo do mês, feriado...), as frases moram em push/frases.py, e aqui
+fica a montagem: o fato, às vezes um segundo fato ou uma pitada de mito
+(sempre DEPOIS do dado), e no fim o convite para responder.
 
-Dois eixos de variação: o período (almoço ou fechamento do dia) e se a pessoa
-já lançou alguma coisa hoje. Já lançou: "mais alguma coisa?". Não lançou: "o
-que rolou hoje?".
+PRIVACIDADE POR CANAL (mudou em dezembro de 2026, a pedido do dono do
+produto; antes a regra era "nada de valor nem categoria" nos dois canais):
+
+- Telegram: pode citar categoria, valor em R$ e percentual, como os alertas de
+  limite que o bot já mandava. A pessoa escolheu conversar ali.
+- Push: aparece na tela bloqueada, então é DISCRETO por padrão. Categoria e
+  percentual relativo podem; R$, saldo e descrição de lançamento, não. A
+  opção "Mostrar valores na notificação" (PreferenciaLembrete.mostrar_valores,
+  desligada por padrão) libera o R$ pelo campo {quanto} das frases.
+
+Nos dois, só entra o que a pessoa pode ver no painel: o "só eu" de outra
+pessoa do espaço nunca influencia nem aparece (ver push/contexto.py).
 """
 
 from __future__ import annotations
 
+from carteira.tasks import _dinheiro as dinheiro
 from carteira.vozes import escolher
+
+from . import frases
 
 ALMOCO = "almoco"
 NOITE = "noite"
 PERIODOS = (ALMOCO, NOITE)
 
-# -- push: curto, cabe na bandeja sem cortar ---------------------------------
+TELEGRAM = "telegram"
+PUSH = "push"
+
+# A bandeja do Android corta por volta disto; o título, bem antes.
+LIMITE_TITULO = 40
+LIMITE_CORPO = 120
+# Nome de categoria comprido não pode empurrar o resto da frase para fora.
+LIMITE_NOME_PUSH = 20
+NOMES = ("cat", "quem", "desc")
 
 TITULO_PUSH = {ALMOCO: "Hora do almoço", NOITE: "Fechando o dia"}
 
-PUSH_SEM_LANCAMENTO = {
-    ALMOCO: (
-        "O que já saiu do bolso hoje? Responde aqui mesmo.",
-        "Café, almoço, transporte… conta pra mim que eu anoto.",
-        "Meio do dia: bom momento pra anotar o que rolou até agora.",
-    ),
-    NOITE: (
-        "O que rolou hoje? Me conta que eu registro.",
-        "Antes de dormir: teve algum gasto hoje?",
-        "Dia fechado? Responde com o que gastou e eu anoto.",
-    ),
-}
 
-PUSH_COM_LANCAMENTO = {
-    ALMOCO: (
-        "Já anotei {n} hoje. Mais alguma coisa?",
-        "{n} no caderno até agora. Faltou algo da manhã?",
-    ),
-    NOITE: (
-        "Já são {n} hoje. Mais alguma coisa pra fechar o dia?",
-        "{n} anotado(s) hoje. Ficou algo de fora?",
-    ),
-}
-
-# -- Telegram: um pouco mais de conversa, com a pitada de mito ---------------
-
-TELEGRAM_SEM_LANCAMENTO = {
-    ALMOCO: (
-        "Hora do almoço por aqui. 🍽️ Já saiu algum dinheiro hoje? "
-        "Me manda do jeito que vier, tipo “almoço 32” ou “uber 18”, que eu anoto.",
-        "Meio do dia, e o caderno ainda está em branco. "
-        "Hermes era o deus dos viajantes e também dos comerciantes: "
-        "conta o que gastou até agora que eu registro.",
-    ),
-    NOITE: (
-        "Fechando o dia. 🌙 Como foi? Se teve gasto, me conta que eu anoto, "
-        "um por mensagem ou tudo junto.",
-        "Penélope desfazia o bordado de noite; a gente só confere o dia. "
-        "Teve algum gasto hoje? Me manda que eu registro.",
-    ),
-}
-
-TELEGRAM_COM_LANCAMENTO = {
-    ALMOCO: (
-        "Hora do almoço. Já tenho {n} lançamento(s) seu(s) hoje. "
-        "Mais alguma coisa da manhã pra anotar?",
-        "Meio do dia, {n} lançamento(s) no caderno. "
-        "Ariadne não largava o fio: faltou alguma coisa?",
-    ),
-    NOITE: (
-        "Fechando o dia: você já lançou {n} coisa(s) hoje. 👏 Ficou algo de fora?",
-        "Dia quase no fim e {n} lançamento(s) anotado(s). "
-        "Mais alguma coisa antes de Hipnos chegar?",
-    ),
-}
+def _rodar(tabela, ctx, chave: str, periodo: str) -> str:
+    """Uma frase da tabela: estável no dia, andando a cada dia."""
+    return escolher(tabela, f"lembrete:{ctx.usuario_id}:{chave}:{periodo}", ctx.hoje.toordinal())
 
 
-def _frase(tabela_sem, tabela_com, periodo, usuario_id, n, dia) -> str:
-    tabela = tabela_com if n else tabela_sem
-    modelo = escolher(tabela[periodo], f"lembrete:{usuario_id}:{periodo}", dia.toordinal())
-    return modelo.format(n=n)
+def curto(texto: str, limite: int = LIMITE_NOME_PUSH) -> str:
+    return texto if len(texto) <= limite else texto[: limite - 1].rstrip() + "…"
 
 
-def texto_push(usuario_id: int, periodo: str, n: int, dia) -> tuple[str, str]:
-    """(título, corpo) da notificação."""
-    corpo = _frase(PUSH_SEM_LANCAMENTO, PUSH_COM_LANCAMENTO, periodo, usuario_id, n, dia)
-    return TITULO_PUSH[periodo], corpo
+def _campos_telegram(gancho) -> dict:
+    return {**gancho.fatos, **{k: dinheiro(v) for k, v in gancho.valores.items()}}
 
 
-def texto_telegram(usuario_id: int, periodo: str, n: int, dia) -> str:
-    return _frase(TELEGRAM_SEM_LANCAMENTO, TELEGRAM_COM_LANCAMENTO, periodo, usuario_id, n, dia)
+def _campos_push(gancho, mostrar_valores: bool) -> dict:
+    """Sem os campos de dinheiro: uma frase de push que tentasse usá-los
+    quebraria no `format`, e o teste de frases pega isso."""
+    campos = {k: curto(v) if k in NOMES else v for k, v in gancho.fatos.items()}
+    quanto = ""
+    if mostrar_valores and gancho.quanto:
+        rotulo = f"{gancho.rotulo_quanto}: " if gancho.rotulo_quanto else ""
+        quanto = f" ({rotulo}{dinheiro(gancho.quanto)})"
+    campos["quanto"] = quanto
+    return campos
+
+
+def _convite(tabela_especial, tabela_padrao, gancho, ctx, periodo) -> str:
+    convites = tabela_especial.get(gancho.codigo, tabela_padrao)
+    return _rodar(convites, ctx, f"{gancho.codigo}:convite", periodo)
+
+
+def mensagem_telegram(ganchos, ctx, periodo: str) -> str:
+    """Texto puro (sem Markdown), de uma a três frases: o fato principal, um
+    segundo fato OU um mito, e o convite."""
+    principal = ganchos[0]
+    partes = [
+        _rodar(frases.TELEGRAM[principal.tabela], ctx, principal.tabela, periodo).format(
+            **_campos_telegram(principal)
+        )
+    ]
+    if len(ganchos) > 1:
+        extra = ganchos[1]
+        partes.append(
+            _rodar(frases.COMPLEMENTO[extra.codigo], ctx, f"{extra.codigo}:extra", periodo).format(
+                **_campos_telegram(extra)
+            )
+        )
+    else:
+        mitos = frases.MITOS_ESPECIAIS.get(principal.codigo, frases.MITOS)
+        partes.append(_rodar(mitos, ctx, f"{principal.codigo}:mito", periodo))
+    partes.append(
+        _convite(frases.CONVITE_TELEGRAM_ESPECIAL, frases.CONVITE_TELEGRAM, principal, ctx, periodo)
+    )
+    return " ".join(p for p in partes if p)
+
+
+def mensagem_push(ganchos, ctx, periodo: str) -> tuple[str, str]:
+    """(título, corpo) da notificação, só com o gancho principal."""
+    gancho = ganchos[0]
+    convite = _convite(frases.CONVITE_PUSH_ESPECIAL, frases.CONVITE_PUSH, gancho, ctx, periodo)
+    tabela = frases.PUSH.get(gancho.tabela) or frases.PUSH[gancho.codigo]
+    corpo = ""
+    for mostrar in (ctx.mostrar_valores, False):
+        campos = _campos_push(gancho, mostrar)
+        corpo = f"{_rodar(tabela, ctx, gancho.tabela, periodo).format(**campos)} {convite}"
+        if len(corpo) <= LIMITE_CORPO:
+            break
+    titulo = TITULO_PUSH[periodo]
+    if gancho.codigo in frases.TITULO:
+        candidato = _rodar(frases.TITULO[gancho.codigo], ctx, f"{gancho.codigo}:titulo", periodo)
+        candidato = candidato.format(**_campos_push(gancho, False))
+        titulo = candidato if len(candidato) <= LIMITE_TITULO else titulo
+    return titulo, curto(corpo, LIMITE_CORPO)
 
 
 def resumo_da_resposta(texto: str, limite: int = 180) -> str:
