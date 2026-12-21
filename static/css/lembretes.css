@@ -53,6 +53,7 @@
 }
 .lembretes-opcao--off .lembretes-rotulo { color: var(--texto-fraco); cursor: default; }
 .lembretes-falta { color: var(--texto-fraco); }
+.lembretes-valores { margin-top: 1rem; border-top: 0; }
 
 .lembretes-push {
   margin-top: 1.25rem; padding: 1rem;

@@ -9,7 +9,9 @@ mostrar é o static/js/lembretes.js, que é quem sabe o que o navegador suporta.
 <p class="nota nota--larga lembretes-intro">
   Duas vezes por dia, às {{ horarios.0 }} e às {{ horarios.1 }}, a Dracma pergunta
   como foi o dia. Você responde ali mesmo com o que gastou, tipo “almoço 32”,
-  e ela anota. Nenhum valor ou saldo aparece no lembrete.
+  e ela anota. O lembrete conhece o seu mês: conta vencendo, limite, ritmo
+  de gastos, feriado. No Telegram ele cita valores; na notificação, só se você
+  pedir abaixo.
 </p>
 
 {% if salvo %}<p class="aviso aviso--success lembretes-salvo">Preferência salva.</p>{% endif %}
@@ -32,6 +34,13 @@ mostrar é o static/js/lembretes.js, que é quem sabe o que o navegador suporta.
     {% endfor %}
     {% for erro in form.canal.errors %}<p class="aviso aviso--error">{{ erro }}</p>{% endfor %}
   </fieldset>
+
+  <div class="lembretes-opcao lembretes-valores">
+    <input type="checkbox" name="mostrar_valores" id="mostrar-valores"
+           aria-describedby="mostrar-valores-desc" {% if form.mostrar_valores.value %}checked{% endif %}>
+    <label class="lembretes-rotulo" for="mostrar-valores">{{ form.mostrar_valores.label|capfirst }}</label>
+    <p class="lembretes-descricao" id="mostrar-valores-desc">{{ form.mostrar_valores.help_text }}</p>
+  </div>
 
   {% if push_configurado %}
   <section class="lembretes-push" id="lembretes-push" aria-labelledby="lembretes-push-titulo" aria-live="polite">

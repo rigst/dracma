@@ -75,6 +75,12 @@ class PreferenciaLembrete(models.Model):
     canal = models.CharField("canal", max_length=12, choices=Canal, default=Canal.AUTOMATICO)
     # Quando a pessoa fechou o aviso de "nenhum canal ativo" no painel.
     aviso_dispensado_em = models.DateTimeField("aviso dispensado em", null=True, blank=True)
+    # A notificação aparece na tela bloqueada: sem esta opção ela cita
+    # categoria e percentual, mas nunca R$ (ver push/textos.py).
+    mostrar_valores = models.BooleanField("mostrar valores na notificação", default=False)
+    # Códigos dos últimos ganchos usados, o mais recente primeiro. Só para o
+    # lembrete não abrir duas vezes seguidas pelo mesmo assunto.
+    ultimos_ganchos = models.JSONField("últimos ganchos", default=list, blank=True)
     atualizada_em = models.DateTimeField("atualizada em", auto_now=True)
 
     class Meta:

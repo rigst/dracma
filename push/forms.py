@@ -26,8 +26,12 @@ class PreferenciaForm(forms.ModelForm):
 
     class Meta:
         model = PreferenciaLembrete
-        fields = ["canal"]
+        fields = ["canal", "mostrar_valores"]
         widgets = {"canal": forms.RadioSelect}
+        help_texts = {
+            "mostrar_valores": "Desligado, a notificação cita categoria e percentual, "
+            "mas nenhum valor em R$: ela aparece na tela bloqueada.",
+        }
 
     def __init__(self, *args, situacao: Situacao, **kwargs):
         super().__init__(*args, **kwargs)

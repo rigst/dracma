@@ -22,7 +22,7 @@ from django.test import Client
 from accounts.models import Espaco, Usuario
 from carteira.seeds import semear_categorias
 
-from .models import PushSubscription
+from .models import PreferenciaLembrete, PushSubscription
 from .testing import INSCRICAO, PRIVADA, PUBLICA
 
 if TYPE_CHECKING:
@@ -134,3 +134,17 @@ def test_permissao_negada_mostra_como_liberar(live_server, page: Page, vapid, lo
     page.get_by_role("link", name="Lembretes").click()
     expect(page.get_by_text("As notificações estão bloqueadas")).to_be_visible()
     expect(page.get_by_role("button", name="Ativar lembretes")).to_be_hidden()
+
+
+def test_mostrar_valores_na_notificacao(live_server, page: Page, vapid, logado):
+    page.goto(f"{live_server.url}/")
+    page.get_by_role("link", name="Lembretes").click()
+
+    caixa = page.get_by_label("Mostrar valores na notificação")
+    expect(caixa).not_to_be_checked()
+    caixa.check()
+    page.get_by_role("button", name="Salvar").click()
+
+    expect(page.get_by_text("Preferência salva.")).to_be_visible()
+    expect(page.get_by_label("Mostrar valores na notificação")).to_be_checked()
+    assert PreferenciaLembrete.de(logado).mostrar_valores is True
