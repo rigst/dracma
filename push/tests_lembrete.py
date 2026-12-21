@@ -1,10 +1,14 @@
-"""Canal do lembrete, a task das 12h30/20h30, o texto e a preferência."""
+"""Canal do lembrete, a task das 12h30/20h30, o texto e a preferência.
+
+O texto contextual (ganchos, privacidade por canal) tem testes próprios em
+push/tests_contexto.py; aqui ficam o canal, a task e o lembrete genérico.
+"""
 
 from __future__ import annotations
 
 import json
 import re
-from datetime import date, timedelta
+from datetime import date, datetime, time, timedelta
 from unittest import mock
 
 from django.conf import settings
@@ -14,9 +18,11 @@ from django.utils import timezone
 
 from bot.canais.fake import FakeCanal
 from carteira import services
+from carteira.models import Limite, Transacao
 
-from . import canais, tasks, textos
+from . import canais, frases, ganchos, tasks, textos
 from .canais import PUSH, TELEGRAM, decidir
+from .contexto import Contexto
 from .models import PreferenciaLembrete
 from .testing import PushTestCase, com_vapid, conectar_telegram, criar_usuario, inscrever, sem_vapid
 
@@ -189,7 +195,8 @@ class LembrarGastosTests(PushTestCase):
         inscrever(criar_usuario("ana"))
         tasks.lembrar_gastos("noite")
         (dados,) = self._payloads()
-        self.assertEqual(dados["title"], textos.TITULO_PUSH["noite"])
+        # Conta nova e caderno vazio: o gancho é o de começo de conversa.
+        self.assertIn(dados["title"], frases.TITULO["novato_zero"])
         self.assertEqual(dados["tag"], "dracma-lembrete-noite")
         self.assertIs(dados["renotify"], False)
         self.assertEqual([a["action"] for a in dados["actions"]], ["responder", "abrir"])
@@ -202,68 +209,94 @@ class LembrarGastosTests(PushTestCase):
             self.assertEqual(tasks.lembrar_gastos("madrugada"), 0)
         self.assertEqual(self.canal.enviadas, [])
 
-    def test_conta_lancamentos_de_hoje_e_nao_vaza_valor(self):
+    def test_push_discreto_e_telegram_com_valor(self):
+        # Regra nova (dez/2026): o Telegram cita categoria e R$; o push cita
+        # categoria e percentual, mas nunca R$ nem a descrição do lançamento.
         ana = criar_usuario("ana")
         inscrever(ana)
         conectar_telegram(ana)
         PreferenciaLembrete.objects.create(usuario=ana, canal=Canal.AMBOS)
+        mercado = services.achar_categoria(ana.espaco, "Mercado")
+        Limite.objects.create(espaco=ana.espaco, categoria=mercado, valor=1000)
         for valor in ("1234.56", "987.65"):
             services.registrar_transacao(
-                espaco=ana.espaco, valor=valor, descricao="Mercado X", autor=ana
+                espaco=ana.espaco,
+                valor=valor,
+                descricao="Compra secreta",
+                categoria="Mercado",
+                autor=ana,
             )
-        self.assertEqual(tasks.lancamentos_de_hoje(ana), 2)
+        Transacao.objects.update(criada_em=timezone.now() - timedelta(hours=3))
 
         tasks.lembrar_gastos("noite")
 
-        textos_enviados = [
-            self.canal.ultimo_texto,
-            json.dumps(self._payloads()[0], ensure_ascii=False),
-        ]
-        for texto in textos_enviados:
-            self.assertIn("2", texto)
-            for proibido in ("1234", "1.234", "987", "R$", "saldo", "Mercado"):
-                self.assertNotIn(proibido, texto)
+        telegram = self.canal.ultimo_texto
+        push = json.dumps(self._payloads()[0], ensure_ascii=False)
+        self.assertIn("Mercado", telegram)
+        self.assertIn("R$ 2.222,21", telegram)
+        self.assertIn("Mercado", push)
+        self.assertIn("222%", push)
+        for proibido in ("1234", "1.234", "987", "2.222", "R$", "saldo", "Compra secreta"):
+            self.assertNotIn(proibido, push)
+        self.assertNotIn("Compra secreta", telegram)
 
 
 class TextosTests(SimpleTestCase):
+    """O lembrete genérico (quando nenhum gancho de contexto vale), que é o
+    texto de antes: varia por período e pela contagem de lançamentos do dia."""
+
     DIA = date(2026, 12, 17)
 
+    def _generico(self, periodo, n, dia=DIA, usuario_id=1):
+        agora = timezone.make_aware(datetime.combine(dia, time(12, 30)))
+        ctx = Contexto(usuario_id=usuario_id, agora=agora, lancados_hoje=n, novato=False)
+        return [ganchos._generico(ctx, periodo)], ctx
+
     def test_varia_por_periodo_e_contexto(self):
-        almoco = textos.texto_push(1, textos.ALMOCO, 0, self.DIA)
-        noite = textos.texto_push(1, textos.NOITE, 0, self.DIA)
-        self.assertNotEqual(almoco[0], noite[0])
-        sem = textos.texto_push(1, textos.NOITE, 0, self.DIA)[1]
-        com = textos.texto_push(1, textos.NOITE, 3, self.DIA)[1]
-        self.assertIn(sem, textos.PUSH_SEM_LANCAMENTO[textos.NOITE])
+        almoco = textos.mensagem_push(*self._generico(textos.ALMOCO, 0), textos.ALMOCO)
+        noite = textos.mensagem_push(*self._generico(textos.NOITE, 0), textos.NOITE)
+        self.assertEqual(
+            (almoco[0], noite[0]), (textos.TITULO_PUSH["almoco"], textos.TITULO_PUSH["noite"])
+        )
+        sem = noite[1]
+        com = textos.mensagem_push(*self._generico(textos.NOITE, 3), textos.NOITE)[1]
+        self.assertTrue(any(sem.startswith(f) for f in frases.PUSH["generico_sem_noite"]))
         self.assertIn("3", com)
-        tg_sem = textos.texto_telegram(1, textos.ALMOCO, 0, self.DIA)
-        tg_com = textos.texto_telegram(1, textos.ALMOCO, 2, self.DIA)
-        self.assertIn(tg_sem, textos.TELEGRAM_SEM_LANCAMENTO[textos.ALMOCO])
+        tg_sem = textos.mensagem_telegram(*self._generico(textos.ALMOCO, 0), textos.ALMOCO)
+        tg_com = textos.mensagem_telegram(*self._generico(textos.ALMOCO, 2), textos.ALMOCO)
+        self.assertTrue(any(tg_sem.startswith(f) for f in frases.TELEGRAM["generico_sem_almoco"]))
         self.assertIn("2", tg_com)
 
     def test_varia_entre_dias_de_forma_deterministica(self):
         dias = [self.DIA + timedelta(days=i) for i in range(6)]
-        frases = [textos.texto_push(7, textos.NOITE, 0, d)[1] for d in dias]
-        self.assertGreater(len(set(frases)), 1)
-        self.assertEqual(frases, [textos.texto_push(7, textos.NOITE, 0, d)[1] for d in dias])
 
-    def test_nenhum_modelo_tem_dinheiro(self):
-        tabelas = (
-            textos.PUSH_SEM_LANCAMENTO,
-            textos.PUSH_COM_LANCAMENTO,
-            textos.TELEGRAM_SEM_LANCAMENTO,
-            textos.TELEGRAM_COM_LANCAMENTO,
-        )
-        for tabela in tabelas:
-            for frase in (f for frases in tabela.values() for f in frases):
-                self.assertNotRegex(frase, r"R\$|saldo|\d+[,.]\d{2}")
-                # o único placeholder é a contagem de lançamentos
-                self.assertEqual(set(re.findall(r"\{(\w+)\}", frase)) - {"n"}, set())
+        def corpos():
+            return [
+                textos.mensagem_push(*self._generico(textos.NOITE, 0, d, 7), textos.NOITE)[1]
+                for d in dias
+            ]
+
+        primeira = corpos()
+        self.assertGreater(len(set(primeira)), 1)
+        self.assertEqual(primeira, corpos())
+
+    def test_nenhum_modelo_de_push_tem_dinheiro(self):
+        # Regra nova: o Telegram pode ter R$; o push, só pelo {quanto} opcional.
+        for nome, tabela in frases.PUSH.items():
+            for frase in tabela:
+                with self.subTest(nome=nome, frase=frase):
+                    self.assertNotRegex(frase, r"R\$|saldo|\d+[,.]\d{2}")
+                    campos = set(re.findall(r"\{(\w+)\}", frase))
+                    self.assertEqual(campos & {"valor", "gasto", "teto", "restante"}, set())
 
     def test_push_cabe_na_bandeja(self):
-        for tabela in (textos.PUSH_SEM_LANCAMENTO, textos.PUSH_COM_LANCAMENTO):
-            for frase in (f for frases in tabela.values() for f in frases):
-                self.assertLessEqual(len(frase.format(n=99)), 90, frase)
+        for periodo in textos.PERIODOS:
+            for n in (0, 99):
+                for i in range(6):
+                    escolha, ctx = self._generico(periodo, n, self.DIA + timedelta(days=i))
+                    titulo, corpo = textos.mensagem_push(escolha, ctx, periodo)
+                    self.assertLessEqual(len(corpo), textos.LIMITE_CORPO, corpo)
+                    self.assertLessEqual(len(titulo), textos.LIMITE_TITULO, titulo)
 
     def test_resumo_da_resposta(self):
         self.assertEqual(textos.resumo_da_resposta("*Anotado* `almoço`"), "Anotado almoço")
@@ -329,6 +362,20 @@ class PreferenciaPortalTests(PushTestCase):
         conectar_telegram(self.usuario)
         self._salvar(Canal.TELEGRAM)
         self.assertEqual(PreferenciaLembrete.de(self.usuario).canal, Canal.TELEGRAM)
+
+    def test_mostrar_valores(self):
+        corpo = self.client.get(reverse("push:preferencias")).content.decode()
+        self.assertRegex(corpo, r'type="checkbox" name="mostrar_valores"(?![^>]*checked)')
+        self.assertIn("Mostrar valores na notificação", corpo)
+        self.client.post(
+            reverse("push:preferencias"), {"canal": Canal.AUTOMATICO, "mostrar_valores": "on"}
+        )
+        self.assertTrue(PreferenciaLembrete.de(self.usuario).mostrar_valores)
+        corpo = self.client.get(reverse("push:preferencias")).content.decode()
+        self.assertRegex(corpo, r'name="mostrar_valores"[^>]*checked')
+        # Desmarcar (checkbox ausente do POST) desliga.
+        self._salvar(Canal.AUTOMATICO)
+        self.assertFalse(PreferenciaLembrete.de(self.usuario).mostrar_valores)
 
     def test_mantem_escolha_que_deixou_de_funcionar(self):
         PreferenciaLembrete.objects.create(usuario=self.usuario, canal=Canal.TELEGRAM)

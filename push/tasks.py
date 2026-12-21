@@ -10,24 +10,19 @@ from django.core.cache import cache
 from django.db.models import Q
 from django.utils import timezone
 
-from . import canais, envio, textos
+from . import canais, contexto, envio, ganchos, textos
 from .models import PreferenciaLembrete
 
 logger = logging.getLogger(__name__)
 
 TAG_RESPOSTA = "dracma-resposta"
+# Quantos ganchos enviados ficam guardados (o anti-repetição usa o último; os
+# outros ajudam a conferir no admin o que a pessoa vem recebendo).
+MEMORIA_GANCHOS = 6
 
 
 def tag_do_lembrete(periodo: str) -> str:
     return f"dracma-lembrete-{periodo}"
-
-
-def lancamentos_de_hoje(usuario) -> int:
-    """Quantos lançamentos a pessoa fez hoje (pela data em que DIGITOU, não a
-    data do gasto: "ontem gastei 30" anotado hoje conta como trabalho de hoje)."""
-    from carteira.models import Transacao
-
-    return Transacao.objects.filter(autor=usuario, criada_em__date=timezone.localdate()).count()
 
 
 def _candidatos():
@@ -61,40 +56,56 @@ def lembrar_gastos(periodo: str) -> int:
         # segura o segundo envio do mesmo lembrete no mesmo dia.
         if not cache.add(f"lembrete:{usuario.pk}:{hoje:%Y-%m-%d}:{periodo}", 1, 20 * 3600):
             continue
-        alcancados += int(_lembrar(usuario, periodo, hoje))
+        alcancados += int(_lembrar(usuario, periodo))
     return alcancados
 
 
-def _lembrar(usuario, periodo: str, hoje) -> bool:
+def _lembrar(usuario, periodo: str) -> bool:
     escolhidos = canais.canais_do_lembrete(usuario)
     if not escolhidos:
         return False
 
-    n = lancamentos_de_hoje(usuario)
+    ctx = contexto.coletar(usuario)
+    # Lançou alguma coisa na última hora: a pessoa está com o caderno na mão,
+    # e o lembrete do almoço só seria chato. O da noite sai sempre.
+    if periodo == textos.ALMOCO and ctx.lancou_ultima_hora:
+        logger.info("Lembrete do almoço pulado: usuário %s lançou na última hora", usuario.pk)
+        return False
+
+    escolha = ganchos.escolher_ganchos(ctx, periodo)
     entregue = False
     for canal in escolhidos:
-        entregue = _enviar_por(canal, usuario, periodo, n, hoje) or entregue
+        entregue = _enviar_por(canal, usuario, periodo, escolha, ctx) or entregue
 
     # Automático com o Telegram falhando agora (bloqueou o bot nesta rodada):
     # cai na notificação na mesma hora, em vez de deixar o lembrete para trás.
     automatico = PreferenciaLembrete.de(usuario).canal == PreferenciaLembrete.Canal.AUTOMATICO
     if not entregue and automatico and escolhidos == [canais.TELEGRAM]:
         if canais.push_ativo(usuario):
-            entregue = _enviar_por(canais.PUSH, usuario, periodo, n, hoje)
+            entregue = _enviar_por(canais.PUSH, usuario, periodo, escolha, ctx)
+    if entregue:
+        registrar_gancho(usuario, escolha[0].codigo)
     return entregue
 
 
-def _enviar_por(canal: str, usuario, periodo: str, n: int, hoje) -> bool:
+def registrar_gancho(usuario, codigo: str) -> None:
+    """Guarda o gancho principal enviado, para o próximo não repetir."""
+    preferencia = PreferenciaLembrete.de(usuario)
+    preferencia.ultimos_ganchos = [codigo, *(preferencia.ultimos_ganchos or [])][:MEMORIA_GANCHOS]
+    preferencia.save()
+
+
+def _enviar_por(canal: str, usuario, periodo: str, escolha, ctx) -> bool:
     if canal == canais.TELEGRAM:
         from bot.envio import notificar
 
         conta = canais.conta_telegram(usuario)
         if conta is None:
             return False
-        alcancou, _ = notificar(conta, textos.texto_telegram(usuario.pk, periodo, n, hoje))
+        alcancou, _ = notificar(conta, textos.mensagem_telegram(escolha, ctx, periodo))
         return alcancou
 
-    titulo, corpo = textos.texto_push(usuario.pk, periodo, n, hoje)
+    titulo, corpo = textos.mensagem_push(escolha, ctx, periodo)
     return envio.enviar_ao_usuario(
         usuario, envio.payload(titulo, corpo, tag_do_lembrete(periodo), responder=True)
     )

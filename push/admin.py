@@ -25,7 +25,9 @@ class PushSubscriptionAdmin(ModelAdmin):
 
 @admin.register(PreferenciaLembrete)
 class PreferenciaLembreteAdmin(ModelAdmin):
-    list_display = ("usuario", "canal", "atualizada_em")
-    list_filter = ("canal",)
+    list_display = ("usuario", "canal", "mostrar_valores", "atualizada_em")
+    list_filter = ("canal", "mostrar_valores")
     list_select_related = ("usuario",)
     search_fields = ("usuario__email", "usuario__username")
+    # O que o lembrete vem abrindo: ajuda a entender "por que ela recebeu isso".
+    readonly_fields = ("ultimos_ganchos",)
