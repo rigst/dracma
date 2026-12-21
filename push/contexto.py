@@ -473,5 +473,5 @@ def _pendencias(usuario, hoje: date) -> dict:
     # é a pessoa lançando à mão o que caiu, com a prevista ficando para trás.
     if previstos and avulsos:
         recebidos.append(avulsos[0])
-    ganho = (recebidos or previstos or [None])[0]
-    return {"contas": tuple(contas), "ganho_hoje": ganho}
+    escolhidos = recebidos or previstos
+    return {"contas": tuple(contas), "ganho_hoje": escolhidos[0] if escolhidos else None}
