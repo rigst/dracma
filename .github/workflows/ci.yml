@@ -19,7 +19,7 @@ jobs:
   ci:
     # SHA e não @v1: a tag é ponteiro móvel, e assim o Dependabot abre PR
     # revisável quando o CI central muda.
-    uses: rigst/ci/.github/workflows/python-django.yml@8f38e18829693c70e676d008e282f6bdaa54f361 # v1
+    uses: rigst/ci/.github/workflows/python-django.yml@45f134d5ecf3200550bfe41a6a261f36e9edb9e3 # v1
     # Explícito em vez de `secrets: inherit`: o workflow chamado recebe só
     # o que precisa.
     secrets:
