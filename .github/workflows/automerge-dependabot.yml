@@ -38,7 +38,7 @@ jobs:
       contents: write
       pull-requests: write
       actions: write
-    uses: rigst/ci/.github/workflows/automerge-dependabot.yml@8f38e18829693c70e676d008e282f6bdaa54f361
+    uses: rigst/ci/.github/workflows/automerge-dependabot.yml@45f134d5ecf3200550bfe41a6a261f36e9edb9e3
     with:
       head-branch: ${{ github.event.workflow_run.head_branch || inputs.head-branch }}
       head-sha: ${{ github.event.workflow_run.head_sha || '' }}
